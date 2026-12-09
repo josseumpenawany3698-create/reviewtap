@@ -84,6 +84,7 @@ const [productEditMessage, setProductEditMessage] = useState("");
   const [dataError, setDataError] = useState("");
 const [registrationProductId, setRegistrationProductId] = useState("");
 const [registrationClientId, setRegistrationClientId] = useState("");
+const [registrationClientSearch, setRegistrationClientSearch] = useState("");
 const [registrationMessage, setRegistrationMessage] = useState("");
 const [savingRegistration, setSavingRegistration] = useState(false);
   const supabase = useMemo(() => {
@@ -1171,20 +1172,87 @@ async function handleAddProducts() {
             ))}
         </select>
 
-        <label>Pilih Pelanggan</label>
-        <select
-          value={registrationClientId}
-          onChange={(e) => setRegistrationClientId(e.target.value)}
-          required
-        >
-          <option value="">-- Pilih Pelanggan --</option>
+       
+<label style={{ display: "block", marginBottom: "8px" }}>
+  Pilih Pelanggan
+</label>
 
-          {clients.map((client) => (
-            <option key={client.id} value={client.id}>
-              {client.business_name}
-            </option>
-          ))}
-        </select>
+<input
+  type="text"
+  value={registrationClientSearch}
+  onChange={(e) => {
+    setRegistrationClientSearch(e.target.value);
+    setRegistrationClientId("");
+  }}
+  placeholder="Cari nama bisnis pelanggan..."
+  required={!registrationClientId}
+  style={{
+    width: "100%",
+    padding: "12px",
+    border: "1px solid #dfe3ed",
+    borderRadius: "9px",
+    marginBottom: "8px",
+  }}
+/>
+
+{registrationClientSearch.trim() && !registrationClientId && (
+  <div
+    style={{
+      border: "1px solid #dfe3ed",
+      borderRadius: "9px",
+      maxHeight: "200px",
+      overflowY: "auto",
+      marginBottom: "15px",
+      background: "#fff",
+    }}
+  >
+    {clients
+      .filter((client) =>
+        client.business_name
+          .toLowerCase()
+          .includes(registrationClientSearch.trim().toLowerCase())
+      )
+      .map((client) => (
+        <button
+          key={client.id}
+          type="button"
+          onClick={() => {
+            setRegistrationClientId(client.id);
+            setRegistrationClientSearch(client.business_name);
+          }}
+          style={{
+            display: "block",
+            width: "100%",
+            padding: "12px",
+            textAlign: "left",
+            border: "none",
+            borderBottom: "1px solid #eee",
+            background: "#fff",
+            cursor: "pointer",
+          }}
+        >
+          {client.business_name}
+        </button>
+      ))}
+
+    {clients.filter((client) =>
+      client.business_name
+        .toLowerCase()
+        .includes(registrationClientSearch.trim().toLowerCase())
+    ).length === 0 && (
+      <p style={{ padding: "12px", color: "#777" }}>
+        Pelanggan tidak ditemukan.
+      </p>
+    )}
+  </div>
+)}
+
+{registrationClientId && (
+  <p style={{ color: "green", marginBottom: "15px" }}>
+    ✓ Pelanggan dipilih: {registrationClientSearch}
+  </p>
+)}
+
 
         {registrationMessage && (
           <p
