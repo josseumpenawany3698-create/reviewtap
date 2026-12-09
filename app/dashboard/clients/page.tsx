@@ -14,7 +14,7 @@ type Client = {
   id: string;
   business_name: string;
   place_id: string;
-  review_url: string;
+  review_url: string | null;
   contact_name: string | null;
   contact_phone: string | null;
   notes: string | null;
@@ -100,27 +100,13 @@ export default function ClientsPage() {
       setMessageError(true);
       return;
     }
-
-    if (!form.place_id.trim() || !form.review_url.trim()) {
-      setMessage("Google Place ID dan Google Review URL wajib diisi.");
-      setMessageError(true);
-      return;
-    }
-
-    try {
-      new URL(form.review_url.trim());
-    } catch {
-      setMessage("Google Review URL tidak valid.");
-      setMessageError(true);
-      return;
-    }
-
+    
     setSaving(true);
 
     const { error } = await supabase.from("clients").insert({
       business_name: form.business_name.trim(),
       place_id: form.place_id.trim(),
-      review_url: form.review_url.trim(),
+      review_url: form.review_url.trim() || null,
       contact_name: form.contact_name.trim() || null,
       contact_phone: form.contact_phone.trim() || null,
       notes: form.notes.trim() || null,
