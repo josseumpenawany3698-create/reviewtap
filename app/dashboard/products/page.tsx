@@ -287,17 +287,20 @@ export default function ProductsPage() {
 
     setSaving(false);
   }
-
-  const filteredProducts = products.filter((product) =>
-    product.code.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const statusLabel = (status: string) => {
+ const statusLabel = (status: string) => {
     if (status === "active") return "Aktif";
     if (status === "inactive") return "Nonaktif";
     return "Tersedia";
   };
+  const filteredProducts = products.filter((product) => {
+  const keyword = search.trim().toLowerCase();
 
+  return (
+    product.code.toLowerCase().includes(keyword) ||
+    product.product_type.toLowerCase().includes(keyword) ||
+    statusLabel(product.status).toLowerCase().includes(keyword)
+  );
+});
   const statusColor = (status: string) => {
     if (status === "active") return "#059669";
     if (status === "inactive") return "#dc2626";
@@ -404,7 +407,7 @@ export default function ProductsPage() {
 
           <input
             style={styles.search}
-            placeholder="Cari kode produk..."
+            placeholder="Cari kode, jenis, atau status produk..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -413,7 +416,11 @@ export default function ProductsPage() {
         {loading ? (
           <p style={styles.empty}>Memuat data produk...</p>
         ) : filteredProducts.length === 0 ? (
-          <p style={styles.empty}>Belum ada produk yang terdaftar.</p>
+  <p style={styles.empty}>
+    {search.trim()
+      ? "Produk yang kamu cari tidak ditemukan."
+      : "Belum ada produk yang terdaftar."}
+  </p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={styles.table}>
