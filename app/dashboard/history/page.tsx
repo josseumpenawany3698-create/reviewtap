@@ -31,6 +31,7 @@ export default function HistoryPage() {
   const [rows, setRows] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -79,9 +80,7 @@ export default function HistoryPage() {
       if (!active) return;
 
       if (productsError || clientsError) {
-        setError(
-          "Gagal mengambil data produk atau pelanggan."
-        );
+        setError("Gagal mengambil data produk atau pelanggan.");
         setLoading(false);
         return;
       }
@@ -125,6 +124,31 @@ export default function HistoryPage() {
     };
   }, [router]);
 
+  // Pencarian dan pengurutan kode produk
+  const filteredRows = rows
+    .filter((item) => {
+      const keyword = search.trim().toLowerCase();
+
+      return (
+        item.productCode.toLowerCase().includes(keyword) ||
+        item.productType.toLowerCase().includes(keyword) ||
+        item.businessName.toLowerCase().includes(keyword) ||
+        item.action.toLowerCase().includes(keyword)
+      );
+    })
+    .sort((a, b) => {
+      const codeA = Number(a.productCode);
+      const codeB = Number(b.productCode);
+
+      if (Number.isFinite(codeA) && Number.isFinite(codeB)) {
+        return codeA - codeB;
+      }
+
+      return a.productCode.localeCompare(b.productCode, "id", {
+        numeric: true,
+      });
+    });
+
   return (
     <main style={styles.page}>
       <div style={styles.header}>
@@ -132,7 +156,9 @@ export default function HistoryPage() {
           <p style={styles.breadcrumb}>
             Workspace / Riwayat Aktivasi
           </p>
+
           <h1 style={styles.title}>Riwayat Aktivasi</h1>
+
           <p style={styles.subtitle}>
             Pantau seluruh aktivitas aktivasi produk REVIEWTAP.
           </p>
@@ -171,8 +197,34 @@ export default function HistoryPage() {
         <h2 style={styles.sectionTitle}>
           Daftar Riwayat Aktivasi
         </h2>
+
         <p style={styles.subtitle}>
           Seluruh produk yang pernah dihubungkan dengan pelanggan.
+        </p>
+
+        {/* Kolom pencarian */}
+        <div style={styles.searchContainer}>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari kode produk atau nama pelanggan..."
+            style={styles.searchInput}
+          />
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              style={styles.clearSearch}
+            >
+              Hapus
+            </button>
+          )}
+        </div>
+
+        <p style={styles.searchInfo}>
+          Menampilkan {filteredRows.length} dari {rows.length} riwayat aktivasi.
         </p>
 
         {loading ? (
@@ -202,45 +254,58 @@ export default function HistoryPage() {
               </thead>
 
               <tbody>
-                {rows.map((item) => (
-                  <tr key={item.id}>
-                    <td style={styles.td}>
-                      <strong>{item.productCode}</strong>
-                    </td>
-                    <td style={styles.td}>
-                      {item.productType}
-                    </td>
-                    <td style={styles.td}>
-                      {item.businessName}
-                    </td>
-                    <td style={styles.td}>
-                      <span style={styles.status}>
-                        {item.action === "activated"
-                          ? "Aktivasi"
-                          : item.action}
-                      </span>
-                    </td>
-                    <td style={styles.td}>
-                      {new Date(item.created_at).toLocaleString(
-                        "id-ID",
-                        {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }
-                      )}
-                    </td>
-                    <td style={styles.td}>
-                      <a
-                        href={item.review_url_snapshot}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={styles.link}
-                      >
-                        Lihat Review ↗
-                      </a>
+                {filteredRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={styles.td}>
+                      Tidak ada riwayat yang cocok dengan pencarian.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredRows.map((item) => (
+                    <tr key={item.id}>
+                      <td style={styles.td}>
+                        <strong>{item.productCode}</strong>
+                      </td>
+
+                      <td style={styles.td}>
+                        {item.productType}
+                      </td>
+
+                      <td style={styles.td}>
+                        {item.businessName}
+                      </td>
+
+                      <td style={styles.td}>
+                        <span style={styles.status}>
+                          {item.action === "activated"
+                            ? "Aktivasi"
+                            : item.action}
+                        </span>
+                      </td>
+
+                      <td style={styles.td}>
+                        {new Date(item.created_at).toLocaleString(
+                          "id-ID",
+                          {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }
+                        )}
+                      </td>
+
+                      <td style={styles.td}>
+                        <a
+                          href={item.review_url_snapshot}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={styles.link}
+                        >
+                          Lihat Review ↗
+                        </a>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -261,7 +326,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: "40px",
     color: "#172033",
     fontFamily: "Arial, sans-serif",
+    boxSizing: "border-box",
   },
+
   header: {
     display: "flex",
     justifyContent: "space-between",
@@ -270,19 +337,23 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexWrap: "wrap",
     marginBottom: "32px",
   },
+
   breadcrumb: {
     color: "#8492a9",
     marginBottom: "12px",
   },
+
   title: {
     fontSize: "34px",
     margin: "0 0 10px",
   },
+
   subtitle: {
     color: "#8492a9",
     fontSize: "16px",
     marginTop: "8px",
   },
+
   backButton: {
     background: "#fff",
     border: "1px solid #e1e6ef",
@@ -291,12 +362,14 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: "16px",
     cursor: "pointer",
   },
+
   stats: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
     gap: "20px",
     marginBottom: "30px",
   },
+
   statCard: {
     background: "#fff",
     border: "1px solid #e7eaf1",
@@ -307,6 +380,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: "18px",
     color: "#78869c",
   },
+
   card: {
     background: "#fff",
     border: "1px solid #e7eaf1",
@@ -314,18 +388,59 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: "28px",
     overflow: "hidden",
   },
+
   sectionTitle: {
     fontSize: "23px",
     margin: "0",
   },
+
+  searchContainer: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    flexWrap: "wrap",
+    marginTop: "24px",
+  },
+
+  searchInput: {
+    flex: "1",
+    minWidth: "0",
+    width: "100%",
+    padding: "14px 16px",
+    border: "1px solid #dfe3ed",
+    borderRadius: "10px",
+    fontSize: "15px",
+    outline: "none",
+    boxSizing: "border-box",
+  },
+
+  clearSearch: {
+    background: "#f1efff",
+    color: "#5945ed",
+    border: "none",
+    borderRadius: "10px",
+    padding: "14px 18px",
+    fontSize: "14px",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+
+  searchInfo: {
+    color: "#8492a9",
+    fontSize: "13px",
+    marginTop: "12px",
+  },
+
   info: {
     padding: "30px 0",
     color: "#78869c",
   },
+
   error: {
     padding: "25px 0",
     color: "#dc2626",
   },
+
   empty: {
     textAlign: "center",
     padding: "65px 20px",
@@ -335,27 +450,33 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: "center",
     gap: "12px",
   },
+
   tableWrapper: {
     overflowX: "auto",
     marginTop: "28px",
+    width: "100%",
   },
+
   table: {
     width: "100%",
     borderCollapse: "collapse",
     minWidth: "850px",
     textAlign: "left",
   },
+
   th: {
     background: "#f6f7fb",
     color: "#718096",
     padding: "18px 15px",
     whiteSpace: "nowrap",
   },
+
   td: {
     padding: "20px 15px",
     borderBottom: "1px solid #edf0f5",
     fontSize: "15px",
   },
+
   status: {
     color: "#059669",
     background: "#dcfce7",
@@ -363,12 +484,14 @@ const styles: { [key: string]: React.CSSProperties } = {
     borderRadius: "8px",
     fontWeight: 600,
   },
+
   link: {
     color: "#5945ed",
     fontWeight: 600,
     textDecoration: "none",
     whiteSpace: "nowrap",
   },
+
   footer: {
     textAlign: "center",
     color: "#94a3b8",
@@ -376,3 +499,4 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: "14px",
   },
 };
+
